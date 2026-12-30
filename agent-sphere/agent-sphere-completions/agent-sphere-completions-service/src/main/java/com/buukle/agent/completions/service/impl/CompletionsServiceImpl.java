@@ -155,35 +155,15 @@ public class CompletionsServiceImpl implements CompletionsService {
             if (routes.isEmpty()) {
                 throw new BizException(CompletionsErrorCode.NO_MODEL_ROUTE);
             }
-            for (ModelRouteFullVO route : routes) {
-                if (route == null || route.getId() == null) {
-                    throw new BizException(CompletionsErrorCode.MODEL_ROUTE_NOT_ENTERPRISE_SHARED);
-                }
-                if (!c.getModelRouteId().equals(route.getId())) {
-                    assertEnterpriseSharedRoute(route.getId(), enterpriseRootId, false);
-                }
-            }
+            assertEnterpriseSharedRoutes(c.getModelRouteId(), routes, enterpriseRootId);
 
             Map<String, Object> inputMap = input == null || input.getValues() == null
                     ? java.util.Collections.emptyMap() : input.getValues();
             List<String> images = extractImageUrls(inputMap);
-            List<ModelRouteFullVO> candidateRoutes = routes;
-            if (!images.isEmpty()) {
-                // Image input must go to attachment-capable (vision) routes only.
-                candidateRoutes = routes.stream()
-                        .filter(r -> Boolean.TRUE.equals(r.getSupportsAttachment()))
-                        .toList();
-                if (candidateRoutes.isEmpty()) {
-                    // Fail closed instead of silently degrading to text: callers (e.g. OCR) must retry, not get garbage.
-                    throw new BizException(CompletionsErrorCode.NO_ATTACHMENT_CAPABLE_ROUTE);
-                }
-            }
+            List<ModelRouteFullVO> candidateRoutes = selectCandidateRoutes(routes, images);
             // Text rendering must never inline base64 payloads: images travel only as image_url parts.
-            Map<String, Object> textInput = inputMap;
-            if (!images.isEmpty()) {
-                textInput = new LinkedHashMap<>(inputMap);
-                textInput.remove(INPUT_KEY_IMAGES);
-            }
+            Map<String, Object> textInput = new LinkedHashMap<>(inputMap);
+            textInput.remove(INPUT_KEY_IMAGES);
             List<ChatMessageDTO> messages = renderPrompt(prompt, textInput, c.getOutputSchema(), images);
 
             String content = null;
@@ -240,11 +220,8 @@ public class CompletionsServiceImpl implements CompletionsService {
             call.setCompletionsId(c.getId());
             call.setPromptId(prompt.getId());
             // Call records must not store base64 payloads; images are represented by an omission marker.
-            Map<String, Object> recordedInput = inputMap;
-            if (!images.isEmpty()) {
-                recordedInput = new LinkedHashMap<>(inputMap);
-                recordedInput.put(INPUT_KEY_IMAGES, String.format(RECORDED_IMAGES_OMITTED, images.size()));
-            }
+            Map<String, Object> recordedInput = new LinkedHashMap<>(inputMap);
+            omitImagePayloads(recordedInput, images);
             call.setInput(input == null ? null : JsonUtils.toJson(recordedInput));
             call.setOutput(content);
             call.setModel(model);
@@ -274,6 +251,42 @@ public class CompletionsServiceImpl implements CompletionsService {
             } else {
                 TenantScopeHolder.start(previousScope);
             }
+        }
+    }
+
+    /** Every fallback route must be enterprise-shared under the caller's enterprise root. */
+    private void assertEnterpriseSharedRoutes(Long primaryRouteId, List<ModelRouteFullVO> routes,
+                                              Long enterpriseRootId) {
+        for (ModelRouteFullVO route : routes) {
+            if (route == null || route.getId() == null) {
+                throw new BizException(CompletionsErrorCode.MODEL_ROUTE_NOT_ENTERPRISE_SHARED);
+            }
+            if (!primaryRouteId.equals(route.getId())) {
+                assertEnterpriseSharedRoute(route.getId(), enterpriseRootId, false);
+            }
+        }
+    }
+
+    /** Image input must go to attachment-capable (vision) routes only; fail closed, never degrade to text. */
+    private List<ModelRouteFullVO> selectCandidateRoutes(List<ModelRouteFullVO> routes,
+                                                         List<String> images) {
+        if (images.isEmpty()) {
+            return routes;
+        }
+        List<ModelRouteFullVO> candidateRoutes = routes.stream()
+                .filter(r -> Boolean.TRUE.equals(r.getSupportsAttachment()))
+                .toList();
+        if (candidateRoutes.isEmpty()) {
+            // Callers (e.g. OCR) must retry, not get garbage from a text-only route.
+            throw new BizException(CompletionsErrorCode.NO_ATTACHMENT_CAPABLE_ROUTE);
+        }
+        return candidateRoutes;
+    }
+
+    /** Replaces base64 image payloads with an omission marker in the recorded call input. */
+    private void omitImagePayloads(Map<String, Object> recordedInput, List<String> images) {
+        if (!images.isEmpty()) {
+            recordedInput.put(INPUT_KEY_IMAGES, String.format(RECORDED_IMAGES_OMITTED, images.size()));
         }
     }
 
