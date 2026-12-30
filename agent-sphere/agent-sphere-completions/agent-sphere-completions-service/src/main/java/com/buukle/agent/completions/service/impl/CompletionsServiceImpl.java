@@ -178,7 +178,12 @@ public class CompletionsServiceImpl implements CompletionsService {
                     throw new BizException(CompletionsErrorCode.NO_ATTACHMENT_CAPABLE_ROUTE);
                 }
             }
-            Map<String, Object> textInput = images.isEmpty() ? inputMap : withoutImages(inputMap);
+            // Text rendering must never inline base64 payloads: images travel only as image_url parts.
+            Map<String, Object> textInput = inputMap;
+            if (!images.isEmpty()) {
+                textInput = new LinkedHashMap<>(inputMap);
+                textInput.remove(INPUT_KEY_IMAGES);
+            }
             List<ChatMessageDTO> messages = renderPrompt(prompt, textInput, c.getOutputSchema(), images);
 
             String content = null;
@@ -234,7 +239,13 @@ public class CompletionsServiceImpl implements CompletionsService {
             AgentCompletionsCall call = new AgentCompletionsCall();
             call.setCompletionsId(c.getId());
             call.setPromptId(prompt.getId());
-            call.setInput(input == null ? null : JsonUtils.toJson(recordableInput(inputMap, images)));
+            // Call records must not store base64 payloads; images are represented by an omission marker.
+            Map<String, Object> recordedInput = inputMap;
+            if (!images.isEmpty()) {
+                recordedInput = new LinkedHashMap<>(inputMap);
+                recordedInput.put(INPUT_KEY_IMAGES, String.format(RECORDED_IMAGES_OMITTED, images.size()));
+            }
+            call.setInput(input == null ? null : JsonUtils.toJson(recordedInput));
             call.setOutput(content);
             call.setModel(model);
             call.setUsage(usage == null ? null : JsonUtils.toJson(usage));
@@ -601,23 +612,6 @@ public class CompletionsServiceImpl implements CompletionsService {
             urls.add(url);
         }
         return urls;
-    }
-
-    /** Call records must not store base64 payloads; images are represented by an omission marker. */
-    private Map<String, Object> recordableInput(Map<String, Object> input, List<String> images) {
-        if (images.isEmpty()) {
-            return input;
-        }
-        Map<String, Object> copy = new LinkedHashMap<>(input);
-        copy.put(INPUT_KEY_IMAGES, String.format(RECORDED_IMAGES_OMITTED, images.size()));
-        return copy;
-    }
-
-    /** Text rendering must never inline base64 payloads: images travel only as image_url parts. */
-    private Map<String, Object> withoutImages(Map<String, Object> input) {
-        Map<String, Object> copy = new LinkedHashMap<>(input);
-        copy.remove(INPUT_KEY_IMAGES);
-        return copy;
     }
 
     /** If outputSchema is configured, set response_format=json_schema / object (when the model does not support it, the LLM layer still follows the prompt hint). */
