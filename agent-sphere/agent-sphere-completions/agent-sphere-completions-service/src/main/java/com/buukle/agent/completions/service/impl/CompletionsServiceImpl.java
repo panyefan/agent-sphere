@@ -34,6 +34,7 @@ import com.buukle.agent.model.dtvo.dto.LlmSamplingConfigDTO;
 import com.buukle.agent.model.dtvo.dto.LlmSamplingConfigMapper;
 import com.buukle.agent.model.dtvo.dto.complete.ChatCompletionRequestDTO;
 import com.buukle.agent.model.dtvo.dto.complete.ChatMessageDTO;
+import com.buukle.agent.model.dtvo.dto.complete.ChatMessagePartDTO;
 import com.buukle.agent.model.dtvo.vo.ModelRouteFullVO;
 import com.buukle.agent.model.dtvo.vo.ModelRouteVO;
 import com.buukle.agent.model.spi.ApiKeySpi;
@@ -78,6 +79,12 @@ public class CompletionsServiceImpl implements CompletionsService {
     private static final String OUTPUT_SCHEMA_HINT = "\n\nReturn the final result strictly according to the following JSON Schema (output only JSON that matches the schema, with no extra explanation):\n";
     private static final String RESPONSE_FORMAT_TYPE_JSON_OBJECT = "json_object";
     private static final String JSON_SCHEMA_NAME = "output";
+    private static final String INPUT_KEY_IMAGES = "images";
+    private static final String RECORDED_IMAGES_OMITTED = "[omitted %d image(s)]";
+    private static final int MAX_IMAGE_COUNT = 5;
+    private static final int MAX_IMAGE_DATA_URL_LENGTH = 10 * 1024 * 1024;
+    private static final String IMAGE_DATA_URL_PREFIX = "data:image/";
+    private static final String IMAGE_DATA_URL_BASE64_MARKER = ";base64,";
 
     private final CompletionsMapper completionsMapper;
     private final CompletionsPromptMapper promptMapper;
@@ -159,13 +166,31 @@ public class CompletionsServiceImpl implements CompletionsService {
 
             Map<String, Object> inputMap = input == null || input.getValues() == null
                     ? java.util.Collections.emptyMap() : input.getValues();
-            List<ChatMessageDTO> messages = renderPrompt(prompt, inputMap, c.getOutputSchema());
+            List<String> images = extractImageUrls(inputMap);
+            List<ModelRouteFullVO> candidateRoutes = routes;
+            if (!images.isEmpty()) {
+                // Image input must go to attachment-capable (vision) routes only.
+                candidateRoutes = routes.stream()
+                        .filter(r -> Boolean.TRUE.equals(r.getSupportsAttachment()))
+                        .toList();
+                if (candidateRoutes.isEmpty()) {
+                    // Fail closed instead of silently degrading to text: callers (e.g. OCR) must retry, not get garbage.
+                    throw new BizException(CompletionsErrorCode.NO_ATTACHMENT_CAPABLE_ROUTE);
+                }
+            }
+            // Text rendering must never inline base64 payloads: images travel only as image_url parts.
+            Map<String, Object> textInput = inputMap;
+            if (!images.isEmpty()) {
+                textInput = new LinkedHashMap<>(inputMap);
+                textInput.remove(INPUT_KEY_IMAGES);
+            }
+            List<ChatMessageDTO> messages = renderPrompt(prompt, textInput, c.getOutputSchema(), images);
 
             String content = null;
             String model = null;
             com.fasterxml.jackson.databind.JsonNode usage = null;
             String lastError = null;
-            for (ModelRouteFullVO route : routes) {
+            for (ModelRouteFullVO route : candidateRoutes) {
                 if (route.getApiKeyId() == null) {
                     lastError = "route " + route.getId() + " has no apiKey";
                     continue;
@@ -214,7 +239,13 @@ public class CompletionsServiceImpl implements CompletionsService {
             AgentCompletionsCall call = new AgentCompletionsCall();
             call.setCompletionsId(c.getId());
             call.setPromptId(prompt.getId());
-            call.setInput(input == null ? null : JsonUtils.toJson(inputMap));
+            // Call records must not store base64 payloads; images are represented by an omission marker.
+            Map<String, Object> recordedInput = inputMap;
+            if (!images.isEmpty()) {
+                recordedInput = new LinkedHashMap<>(inputMap);
+                recordedInput.put(INPUT_KEY_IMAGES, String.format(RECORDED_IMAGES_OMITTED, images.size()));
+            }
+            call.setInput(input == null ? null : JsonUtils.toJson(recordedInput));
             call.setOutput(content);
             call.setModel(model);
             call.setUsage(usage == null ? null : JsonUtils.toJson(usage));
@@ -517,7 +548,8 @@ public class CompletionsServiceImpl implements CompletionsService {
         }
     }
 
-    private List<ChatMessageDTO> renderPrompt(AgentCompletionsPrompt prompt, Map<String, Object> input, String outputSchema) {
+    private List<ChatMessageDTO> renderPrompt(AgentCompletionsPrompt prompt, Map<String, Object> input,
+                                              String outputSchema, List<String> images) {
         List<ChatMessageDTO> messages = new ArrayList<>();
         String system = prompt.getPromptSystem() == null ? "" : prompt.getPromptSystem();
         if (StringUtils.hasText(outputSchema)) {
@@ -531,8 +563,55 @@ public class CompletionsServiceImpl implements CompletionsService {
             user = user.replace(INPUT_HOLDER, input == null ? "{}" : JsonUtils.toJson(input));
         }
         user = renderFieldPlaceholders(user, input);
-        messages.add(new ChatMessageDTO().setRole(ROLE_USER).setContent(user));
+        if (images.isEmpty()) {
+            messages.add(new ChatMessageDTO().setRole(ROLE_USER).setContent(user));
+        } else {
+            List<ChatMessagePartDTO> parts = new ArrayList<>();
+            if (StringUtils.hasText(user)) {
+                parts.add(new ChatMessagePartDTO().setType(ChatMessagePartDTO.TYPE_TEXT).setText(user));
+            }
+            for (String dataUrl : images) {
+                parts.add(new ChatMessagePartDTO()
+                        .setType(ChatMessagePartDTO.TYPE_IMAGE_URL)
+                        .setImageUrl(new ChatMessagePartDTO.ImageUrl().setUrl(dataUrl)));
+            }
+            messages.add(new ChatMessageDTO().setRole(ROLE_USER).setContent(parts));
+        }
         return messages;
+    }
+
+    /** Extracts and validates input.images as base64 data URLs; absent or empty means a pure-text call. */
+    private List<String> extractImageUrls(Map<String, Object> input) {
+        Object raw = input == null ? null : input.get(INPUT_KEY_IMAGES);
+        if (raw == null) {
+            return List.of();
+        }
+        if (!(raw instanceof List<?> list)) {
+            throw new BizException(CommonErrorCode.PARAM_INVALID,
+                    "input.images must be an array of base64 image data URLs");
+        }
+        if (list.isEmpty()) {
+            return List.of();
+        }
+        if (list.size() > MAX_IMAGE_COUNT) {
+            throw new BizException(CommonErrorCode.PARAM_INVALID,
+                    "input.images exceeds the maximum of " + MAX_IMAGE_COUNT + " images per call");
+        }
+        List<String> urls = new ArrayList<>();
+        for (Object item : list) {
+            if (!(item instanceof String url)
+                    || !url.startsWith(IMAGE_DATA_URL_PREFIX)
+                    || !url.contains(IMAGE_DATA_URL_BASE64_MARKER)) {
+                throw new BizException(CommonErrorCode.PARAM_INVALID,
+                        "input.images entries must be base64 image data URLs (data:image/...;base64,...)");
+            }
+            if (url.length() > MAX_IMAGE_DATA_URL_LENGTH) {
+                throw new BizException(CommonErrorCode.PARAM_INVALID,
+                        "input.images entry exceeds the maximum data URL length");
+            }
+            urls.add(url);
+        }
+        return urls;
     }
 
     /** If outputSchema is configured, set response_format=json_schema / object (when the model does not support it, the LLM layer still follows the prompt hint). */
