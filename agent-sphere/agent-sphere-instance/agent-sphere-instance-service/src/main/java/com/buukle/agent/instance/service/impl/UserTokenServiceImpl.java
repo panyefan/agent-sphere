@@ -84,6 +84,22 @@ public class UserTokenServiceImpl
     }
 
     @Override
+    public LocalDateTime expiresAt(String rawToken) {
+        if (!StringUtils.hasText(rawToken)) {
+            return null;
+        }
+        AgentUserToken token = lambdaQuery()
+                .select(AgentUserToken::getExpiresAt)
+                .eq(AgentUserToken::getTokenHash, TokenHasher.sha256(rawToken))
+                .eq(AgentUserToken::getStatus, AgentUserToken.STATUS_ACTIVE)
+                .isNull(AgentUserToken::getRevokedAt)
+                .gt(AgentUserToken::getExpiresAt, LocalDateTime.now())
+                .last("LIMIT 1")
+                .one();
+        return token == null ? null : token.getExpiresAt();
+    }
+
+    @Override
     public void revoke(String rawToken) {
         if (!StringUtils.hasText(rawToken)) {
             return;

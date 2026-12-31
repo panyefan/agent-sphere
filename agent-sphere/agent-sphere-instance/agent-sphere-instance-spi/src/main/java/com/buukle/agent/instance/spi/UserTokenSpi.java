@@ -3,6 +3,7 @@ package com.buukle.agent.instance.spi;
 import com.buukle.agent.instance.dtvo.vo.IssuedTokenVO;
 import com.buukle.agent.instance.dtvo.vo.UserSessionVO;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -17,6 +18,9 @@ public interface UserTokenSpi {
 
     /** Validate a token and return userId when valid; also performs sliding renewal throttled to 7 days. */
     Long validate(String rawToken);
+
+    /** Return the expiry time of a currently valid token, or null when invalid; performs no renewal. */
+    LocalDateTime expiresAt(String rawToken);
 
     /** Revoke a single token (logout). */
     void revoke(String rawToken);

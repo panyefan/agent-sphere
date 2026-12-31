@@ -13,6 +13,8 @@ import com.buukle.agent.instance.spi.UserTokenSpi;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 
 @Service
@@ -51,6 +53,10 @@ public class AuthIntrospectServiceImpl implements AuthIntrospectService {
         vo.setTenantId(tenantId);
         vo.setTenantStatus(tenantActive ? TENANT_ACTIVE : TENANT_DISABLED);
         vo.setRoles(roles(userId, tenantId));
+        LocalDateTime tokenExpiry = userTokenSpi.expiresAt(token);
+        if (tokenExpiry != null) {
+            vo.setExpiresAt(tokenExpiry.atZone(ZoneId.systemDefault()).toInstant().toString());
+        }
         return vo;
     }
 
