@@ -9,8 +9,10 @@ import com.buukle.agent.device.dtvo.dto.RegisterDesktopDeviceDTO;
 import com.buukle.agent.device.dtvo.enums.DeviceConnectionKind;
 import com.buukle.agent.device.dtvo.vo.IssuedDeviceConnectionTokenVO;
 import com.buukle.agent.device.dtvo.vo.RegisteredDeviceVO;
+import com.buukle.agent.capability.builtin.tool.device.spi.LocalToolCatalogSpi;
 import com.buukle.agent.device.repository.AgentDeviceConnectionMapper;
 import com.buukle.agent.device.repository.AgentDeviceMapper;
+import com.buukle.agent.device.repository.AgentDevicePolicyMapper;
 import com.buukle.agent.device.service.DeviceConnectionService;
 import com.buukle.agent.device.service.DeviceConnectionStreamService;
 import org.junit.jupiter.api.AfterEach;
@@ -44,16 +46,21 @@ class DeviceServiceImplRegisterTest {
     @Mock
     AgentDeviceConnectionMapper connectionMapper;
     @Mock
+    AgentDevicePolicyMapper policyMapper;
+    @Mock
     DeviceConnectionService connectionService;
     @Mock
     DeviceConnectionStreamService streamService;
+    @Mock
+    LocalToolCatalogSpi localToolCatalogSpi;
 
     private DeviceServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new DeviceServiceImpl(
-                deviceMapper, connectionMapper, connectionService, streamService);
+                deviceMapper, connectionMapper, policyMapper, connectionService, streamService,
+                localToolCatalogSpi);
         AuthContext.setUserId(USER_ID);
         TenantContext.set(TENANT_ID);
     }

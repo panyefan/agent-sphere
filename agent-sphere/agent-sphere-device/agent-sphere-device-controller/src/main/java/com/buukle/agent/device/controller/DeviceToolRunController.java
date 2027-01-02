@@ -109,6 +109,7 @@ public class DeviceToolRunController extends BaseController {
         DeviceToolRunVO vo = new DeviceToolRunVO();
         vo.setId(run.getId());
         vo.setConnectionId(run.getConnectionId());
+        vo.setDeviceId(run.getDeviceId());
         vo.setToolId(run.getToolId());
         vo.setToolName(toolName);
         vo.setSessionId(run.getSessionId());

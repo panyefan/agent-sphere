@@ -11,6 +11,7 @@ public class DeviceToolRunVO implements Serializable {
 
     private Long id;
     private Long connectionId;
+    private Long deviceId;
     private Long toolId;
     private String toolName;
     private Long sessionId;

@@ -17,6 +17,8 @@ public interface DeviceToolRegistryService {
     /** Enabled tool by owner + name, preferring an explicitly selected device. */
     LocalToolVO findByOwnerAndName(String username, String toolName, Long preferredConnectionId);
 
+    LocalToolVO findByDeviceAndName(String username, String toolName, Long deviceId);
+
     /** One enabled tool per name across all devices owned by the user. */
     List<LocalToolVO> listByOwner(String username);
 }

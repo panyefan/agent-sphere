@@ -14,12 +14,13 @@ public class DeviceConnectionVO implements Serializable {
     private String name;
     private String connectionKind;
     private String status;
-    private boolean online;
+    private Boolean online;
     private String appVersion;
     private String runtimeVersion;
     private String driverState;
     private String driverVersion;
     private String driverMessage;
+    private boolean driverReady;
     private String os;
     private String arch;
     private String tokenPrefix;

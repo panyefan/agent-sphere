@@ -95,6 +95,30 @@ public class DeviceToolRunServiceImpl implements DeviceToolRunService {
     }
 
     @Override
+    public AgentDeviceToolRun createPreflightFailure(Long connectionId, Long deviceId, Long toolId,
+                                                     Long sessionId, Long runId, String callId,
+                                                     String argumentsJson, String errorCode,
+                                                     String errorMessage) {
+        LocalDateTime now = LocalDateTime.now();
+        AgentDeviceToolRun run = new AgentDeviceToolRun();
+        run.setConnectionId(connectionId);
+        run.setDeviceId(deviceId);
+        run.setToolId(toolId);
+        run.setSessionId(sessionId);
+        run.setRunId(runId);
+        run.setCallId(callId);
+        run.setStatus(LocalToolConstants.STATUS_FAILED);
+        run.setArguments(argumentsJson);
+        run.setErrorCode(errorCode);
+        run.setErrorMessage(errorMessage);
+        run.setProgress(0);
+        run.setStartedAt(now);
+        run.setFinishedAt(now);
+        runMapper.insert(run);
+        return run;
+    }
+
+    @Override
     public AgentDeviceToolRun getByJobId(String jobId) {
         if (jobId == null || jobId.isBlank()) {
             return null;

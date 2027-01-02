@@ -19,6 +19,7 @@ export type ToolAuthorization =
 
 export const STREAM_EVENT_TYPE = {
   TOOL_AUTHORIZATION_CHANGED: 'tool_authorization_changed',
+  DEVICE_POLICY_CHANGED: 'device_policy_changed',
 } as const;
 
 export const TOOL_AUTHORIZATION_PAYLOAD_KEY = 'toolAuthorization';

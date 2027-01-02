@@ -193,11 +193,28 @@ public class SessionServiceImpl extends ServiceImpl<SessionMapper, AgentSession>
 
     @Override
     public SessionVO updateDeviceConnection(Long id, Long deviceConnectionId) {
+        return updateDeviceBinding(id, null, null, deviceConnectionId);
+    }
+
+    @Override
+    public SessionVO updateDeviceBinding(Long id, Long deviceId, Long runtimeConnectionId,
+                                        Long deviceConnectionId) {
         AgentSession session = getById(id);
         if (session == null) throw new BizException(InstanceErrorCode.SESSION_NOT_FOUND);
-        session.setDeviceConnectionId(deviceConnectionId);
+        if (deviceId != null) {
+            session.setDeviceId(deviceId);
+        }
+        if (runtimeConnectionId != null) {
+            session.setRuntimeConnectionId(runtimeConnectionId);
+        }
+        if (deviceConnectionId != null) {
+            session.setDeviceConnectionId(deviceConnectionId);
+            if (runtimeConnectionId == null) {
+                session.setRuntimeConnectionId(deviceConnectionId);
+            }
+        }
         updateById(session);
-        return sessionConverter.toVO(session);
+        return sessionConverter.toVO(getById(id));
     }
 
     @Override

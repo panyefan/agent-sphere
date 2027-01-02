@@ -82,6 +82,9 @@ jest.mock('@/features/desktop/useLocalDevices', () => ({
 jest.mock('@/features/desktop/ServerSettingsModal', () => ({
   ServerSettingsModal: () => null,
 }));
+jest.mock('@/features/desktop/DevicePolicyPanel', () => ({
+  DevicePolicyPanel: () => <div data-testid="device-policy-panel" />,
+}));
 jest.mock('@/features/desktop/DeviceToolAuthorizationPanel', () => ({
   DeviceToolAuthorizationPanel: () => <div data-testid="auth-panel" />,
 }));

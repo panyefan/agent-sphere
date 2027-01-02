@@ -3274,3 +3274,15 @@
   justify-content: flex-end;
   max-width: calc(100% - 48px);
 }
+
+.composer-device-warning {
+  width: min(var(--composer-max-width), 100%);
+  margin: 0 auto 6px;
+  padding: 7px 10px;
+  border: 1px solid #f2d8a7;
+  border-radius: 8px;
+  background: #fff8ea;
+  color: #8a5a10;
+  font-size: 11.5px;
+  line-height: 1.5;
+}

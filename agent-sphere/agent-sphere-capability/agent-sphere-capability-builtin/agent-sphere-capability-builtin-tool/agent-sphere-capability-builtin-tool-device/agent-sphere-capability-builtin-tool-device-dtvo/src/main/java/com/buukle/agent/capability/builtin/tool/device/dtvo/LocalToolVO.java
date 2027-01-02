@@ -9,6 +9,7 @@ import java.io.Serializable;
 public class LocalToolVO implements Serializable {
 
     private Long id;
+    private Long deviceId;
     private Long connectionId;
     private String name;
     private String displayName;

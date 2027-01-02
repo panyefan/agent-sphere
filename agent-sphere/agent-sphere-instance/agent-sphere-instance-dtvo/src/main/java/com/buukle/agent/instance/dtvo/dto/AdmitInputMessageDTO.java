@@ -27,6 +27,8 @@ public class AdmitInputMessageDTO implements Serializable {
     private Long modelRouteId;
     private String reasoningEffort;
     private String runMode;
+    private Long deviceId;
+    private Long runtimeConnectionId;
     private Long deviceConnectionId;
     private Boolean noClarification;
 }

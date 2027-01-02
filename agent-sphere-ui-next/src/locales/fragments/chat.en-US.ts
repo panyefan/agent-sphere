@@ -39,10 +39,17 @@ export default {
   'chat.activeInputModeInherit': 'Active run: {mode}',
   'chat.activeInputModeAppend': 'Append guidance',
   'chat.activeInputModeInterrupt': 'Interrupt current run',
-  'chat.deviceConnection': 'Device connection',
+  'chat.deviceConnection': 'Device',
   'chat.deviceAuto': 'Auto select',
   'chat.deviceOnline': 'online',
   'chat.deviceOffline': 'offline',
+  'chat.deviceCurrent': 'This device',
+  'chat.deviceLocalReady': 'local tools ready',
+  'chat.deviceLocalUnavailable': 'local tools unavailable',
+  'chat.deviceOfflineHint':
+    'The selected device is offline; local tools are temporarily unavailable.',
+  'chat.deviceLocalUnavailableHint':
+    'Local tools are not ready on the selected device; local tool calls will fail.',
   'chat.observability': 'Observability',
   'chat.consoleTab': 'Console',
   'chat.browserTab': 'Browser',

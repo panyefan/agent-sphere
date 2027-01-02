@@ -142,6 +142,35 @@ public class DeviceToolRegistryServiceImpl implements DeviceToolRegistryService 
     }
 
     @Override
+    public LocalToolVO findByDeviceAndName(String username, String toolName, Long deviceId) {
+        if (deviceId == null || toolName == null || toolName.isBlank()) {
+            return null;
+        }
+        AgentDeviceTool row = toolMapper.selectOne(Wrappers.<AgentDeviceTool>lambdaQuery()
+                .eq(AgentDeviceTool::getDeviceId, deviceId)
+                .eq(AgentDeviceTool::getName, toolName)
+                .eq(AgentDeviceTool::getEnabled, true)
+                .orderByDesc(AgentDeviceTool::getId)
+                .last("LIMIT 1"));
+        if (row == null) {
+            return null;
+        }
+        AgentDeviceConnection connection = row.getConnectionId() == null
+                ? null : connectionMapper.selectById(row.getConnectionId());
+        if (connection == null
+                || !DevicePresence.online(connection.getStatus(), connection.getLastSeenAt(),
+                        LocalDateTime.now())) {
+            return null;
+        }
+        if (username != null && !username.isBlank()
+                && connection.getCreatedBy() != null
+                && !username.equals(connection.getCreatedBy())) {
+            return null;
+        }
+        return toVO(row);
+    }
+
+    @Override
     public List<LocalToolVO> listByOwner(String username) {
         List<Long> connectionIds = ownerConnectionIds(username);
         if (connectionIds.isEmpty()) {
@@ -223,6 +252,7 @@ public class DeviceToolRegistryServiceImpl implements DeviceToolRegistryService 
     private LocalToolVO toVO(AgentDeviceTool row) {
         LocalToolVO vo = new LocalToolVO();
         vo.setId(row.getId());
+        vo.setDeviceId(row.getDeviceId());
         vo.setConnectionId(row.getConnectionId());
         vo.setName(row.getName());
         vo.setDisplayName(row.getDisplayName());

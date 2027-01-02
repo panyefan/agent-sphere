@@ -37,10 +37,17 @@ export default {
   'chat.activeInputModeInherit': '活跃运行：{mode}',
   'chat.activeInputModeAppend': '追加引导',
   'chat.activeInputModeInterrupt': '打断当前运行',
-  'chat.deviceConnection': '设备连接',
+  'chat.deviceConnection': '设备',
   'chat.deviceAuto': '自动选择',
   'chat.deviceOnline': '在线',
   'chat.deviceOffline': '离线',
+  'chat.deviceCurrent': '当前设备',
+  'chat.deviceLocalReady': '本地工具就绪',
+  'chat.deviceLocalUnavailable': '本地工具不可用',
+  'chat.deviceOfflineHint':
+    '当前设备已离线，本地工具暂不可用，请检查 AgentSphere Desktop 连接。',
+  'chat.deviceLocalUnavailableHint':
+    '当前设备本地工具未就绪，本地工具调用会失败。',
   'chat.observability': '会话观测',
   'chat.consoleTab': '控制台',
   'chat.browserTab': '浏览器',

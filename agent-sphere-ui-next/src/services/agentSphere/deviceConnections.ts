@@ -14,6 +14,7 @@ export interface DeviceConnection {
   driverState?: string;
   driverVersion?: string;
   driverMessage?: string;
+  driverReady?: boolean;
   os?: string;
   arch?: string;
   tokenPrefix?: string;
@@ -21,15 +22,44 @@ export interface DeviceConnection {
   createdAt?: string;
 }
 
+export interface DevicePolicy {
+  deviceId: number;
+  localToolsEnabled?: boolean | null;
+  shellEnabled?: boolean | null;
+  computerEnabled?: boolean | null;
+  mediaEnabled?: boolean | null;
+  maxConcurrentJobs?: number | null;
+  policyVersion?: number;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export interface DeviceLocalTool {
+  id?: number;
+  name: string;
+  displayName?: string;
+  version?: string;
+  risk?: string;
+  enabled: boolean;
+  async?: boolean;
+}
+
 export interface DeviceSummary {
   id: number;
   name: string;
   os?: string;
   arch?: string;
+  appVersion?: string;
   status: string;
   online: boolean;
+  localToolsReady?: boolean | null;
+  localRuntimeVersion?: string;
+  localToolsSyncAt?: string;
   toolAuthorization: string;
   lastSeenAt?: string;
+  createdAt?: string;
+  policy?: DevicePolicy;
+  tools?: DeviceLocalTool[];
   connections: DeviceConnection[];
 }
 

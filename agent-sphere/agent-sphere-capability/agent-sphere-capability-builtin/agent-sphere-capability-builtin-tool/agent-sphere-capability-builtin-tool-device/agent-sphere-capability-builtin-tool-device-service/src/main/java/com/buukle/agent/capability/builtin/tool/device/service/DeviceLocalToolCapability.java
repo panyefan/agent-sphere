@@ -67,6 +67,7 @@ public class DeviceLocalToolCapability implements LocalToolCapabilitySpi {
                 .sessionId(context.getSessionId())
                 .runId(context.getRunId())
                 .callId(context.getCallId())
+                .deviceId(context.getDeviceId())
                 .connectionId(context.getConnectionId())
                 .toolKey(context.getToolKey())
                 .toolName(context.getToolKey())

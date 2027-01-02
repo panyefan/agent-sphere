@@ -301,6 +301,8 @@ public class DeviceConnectionServiceImpl implements DeviceConnectionService {
         vo.setAppVersion(connection.getAppVersion());
         vo.setRuntimeVersion(connection.getRuntimeVersion());
         vo.setDriverState(connection.getDriverState());
+        vo.setDriverReady(connection.getDriverState() != null
+                && DeviceDriverState.usable(connection.getDriverState()));
         vo.setDriverVersion(connection.getDriverVersion());
         vo.setDriverMessage(connection.getDriverMessage());
         vo.setOs(connection.getOs());

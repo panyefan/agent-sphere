@@ -9,6 +9,8 @@ export interface ChatPayload {
   attachmentKeys?: string[];
   runMode?: string;
   reasoningEffort?: string;
+  deviceId?: number;
+  runtimeConnectionId?: number;
   deviceConnectionId?: number;
   delivery?: string;
 }
@@ -33,6 +35,8 @@ export const sessionApi = {
     agentInstanceId: number;
     title: string;
     overrideModelRouteId?: number;
+    deviceId?: number;
+    runtimeConnectionId?: number;
     deviceConnectionId?: number;
   }) => request<any>(API_PATHS.SESSIONS, { method: 'POST', data }),
   get: (id: number, options?: RequestOptions) =>
@@ -48,6 +52,15 @@ export const sessionApi = {
     request<any>(API_PATHS.SESSION_ACTIVE_INPUT_MODE(id), {
       method: 'PUT',
       data: { activeInputMode },
+    }),
+  updateDevice: (
+    id: number,
+    deviceId: number | null,
+    runtimeConnectionId?: number | null,
+  ) =>
+    request<any>(API_PATHS.SESSION_DEVICE_CONNECTION(id), {
+      method: 'PUT',
+      data: { deviceId, runtimeConnectionId },
     }),
   updateDeviceConnection: (id: number, deviceConnectionId: number | null) =>
     request<any>(API_PATHS.SESSION_DEVICE_CONNECTION(id), {

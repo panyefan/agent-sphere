@@ -112,7 +112,9 @@ public class SessionController extends BaseController {
     public ResponseEntity<?> updateDeviceConnection(@PathVariable Long id,
                                                  @RequestBody UpdateSessionDeviceDTO dto) {
         sessionAccessGuard.requireWritable(id);
-        return ok(sessionService.updateDeviceConnection(id, dto.getDeviceConnectionId()));
+        sessionService.updateDeviceBinding(id, dto.getDeviceId(), dto.getRuntimeConnectionId(),
+                dto.getDeviceConnectionId());
+        return ok(sessionService.getSession(id));
     }
 
     @PutMapping("/{id}/summary")

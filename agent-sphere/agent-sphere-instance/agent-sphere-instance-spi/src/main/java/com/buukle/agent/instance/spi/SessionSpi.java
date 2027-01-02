@@ -65,6 +65,9 @@ public interface SessionSpi {
     /** Rebinds the session's local-tool device; null clears it (auto-resolve at run time). */
     SessionVO updateDeviceConnection(Long id, Long deviceConnectionId);
 
+    /** Device-centric binding: machine target for local tools plus optional runtime connection. */
+    SessionVO updateDeviceBinding(Long id, Long deviceId, Long runtimeConnectionId, Long deviceConnectionId);
+
     /** Latest active training session for this agent and creator, or null. */
     SessionVO findActiveTrainingSession(Long superAgentId, String createdBy);
 

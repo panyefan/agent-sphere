@@ -94,6 +94,9 @@ export interface DeviceHeartbeatRequest {
   os: string;
   arch: string;
   name?: string;
+  localToolsReady?: boolean;
+  localRuntimeVersion?: string;
+  policyVersionApplied?: number;
 }
 
 export interface DeviceConnectionInfo {

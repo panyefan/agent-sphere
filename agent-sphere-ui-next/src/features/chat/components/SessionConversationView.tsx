@@ -112,6 +112,8 @@ import { sessionApi } from '@/services/agentSphere/sessions';
 import { toErrorMessage } from '@/services/http';
 import { contextPercent, formatTokens } from '@/utils/format';
 import { tenantQueryKey } from '@/utils/queryKeys';
+import { getDesktopBridge } from '@/utils/desktopBridge';
+import { isDesktop } from '@/utils/runtimeEnv';
 
 export interface LockedInstance {
   id: number;
@@ -142,6 +144,7 @@ export interface SessionConversationObservability {
 export interface SessionComposerPreferences {
   runMode: RunMode;
   activeInputMode: string;
+  deviceId?: number;
   deviceConnectionId?: number;
 }
 
@@ -239,7 +242,9 @@ export function SessionConversationView({
   >([]);
   const [runMode, setRunMode] = useState<RunMode>(RUN_MODE.WRITE);
   const [activeInputMode, setActiveInputMode] = useState('');
-  const [deviceConnectionId, setDeviceConnectionId] = useState<number>();
+  const [deviceId, setDeviceId] = useState<number>();
+  const [currentDesktopDeviceId, setCurrentDesktopDeviceId] =
+    useState<number>();
   const [modelRouteId, setModelRouteId] = useState<number>();
   const [reasoningEffort, setReasoningEffort] = useState<string>();
 
@@ -290,8 +295,40 @@ export function SessionConversationView({
   });
   const devicesQuery = useQuery({
     queryKey: tenantQueryKey(tenantId, 'devices'),
-    queryFn: ({ signal }) => deviceApi.list({ signal }),
+    queryFn: ({ signal }) => deviceApi.summary({ signal }),
+    refetchInterval: 15_000,
   });
+
+  useEffect(() => {
+    if (!isDesktop()) return;
+    const bridge = getDesktopBridge();
+    if (!bridge) return;
+    let active = true;
+    bridge.settings
+      .get()
+      .then((settings) => {
+        if (active && settings.deviceId != null) {
+          setCurrentDesktopDeviceId(Number(settings.deviceId));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (deviceId != null || currentDesktopDeviceId == null) return;
+    const devices = devicesQuery.data || [];
+    if (
+      !devices.some(
+        (device: any) => Number(device.id) === currentDesktopDeviceId,
+      )
+    ) {
+      return;
+    }
+    setDeviceId(currentDesktopDeviceId);
+  }, [currentDesktopDeviceId, deviceId, devicesQuery.data]);
 
   const instances = useMemo(() => {
     if (lockedInstance?.id) {
@@ -552,9 +589,9 @@ export function SessionConversationView({
     onPreferencesChangeRef.current?.({
       runMode,
       activeInputMode,
-      deviceConnectionId,
+      deviceId,
     });
-  }, [runMode, activeInputMode, deviceConnectionId]);
+  }, [runMode, activeInputMode, deviceId]);
 
   const clearFinishTimer = useCallback(() => {
     finishEpochRef.current += 1;
@@ -1005,7 +1042,7 @@ export function SessionConversationView({
     if (!activeSession) {
       setRunMode(RUN_MODE.WRITE);
       setActiveInputMode('');
-      setDeviceConnectionId(undefined);
+      setDeviceId(undefined);
       setModelRouteId(undefined);
       setReasoningEffort(undefined);
       return;
@@ -1013,7 +1050,7 @@ export function SessionConversationView({
     if (isPendingSendTarget) return;
     setRunMode((activeSession.runMode as RunMode) || RUN_MODE.WRITE);
     setActiveInputMode(activeSession.activeInputMode || '');
-    setDeviceConnectionId(activeSession.deviceConnectionId ?? undefined);
+    setDeviceId(activeSession.deviceId ?? undefined);
     setModelRouteId(activeInstance?.modelRouteId ?? undefined);
     setReasoningEffort(undefined);
   }, [activeSession?.id]);
@@ -1065,7 +1102,7 @@ export function SessionConversationView({
       const created = await sessionApi.create({
         agentInstanceId: id,
         title: intl.formatMessage({ id: 'chat.newSessionTitle' }),
-        deviceConnectionId,
+        deviceId,
       });
       if (created?.id) {
         if (!activeSessionId) {
@@ -1255,7 +1292,7 @@ export function SessionConversationView({
         attachmentKeys: pendingAttachments.map((item) => item.fileKey),
         runMode,
         reasoningEffort: effectiveReasoning,
-        deviceConnectionId,
+        deviceId,
       });
       const responseRunId = Number(result?.runId);
       setPendingAcceptedRun({
@@ -1326,7 +1363,7 @@ export function SessionConversationView({
   };
 
   const updateSessionField = async (
-    field: 'runMode' | 'activeInputMode' | 'deviceConnectionId',
+    field: 'runMode' | 'activeInputMode' | 'deviceId',
     value: string | number | undefined,
   ) => {
     if (readOnly) return;
@@ -1334,7 +1371,7 @@ export function SessionConversationView({
       if (field === 'runMode') setRunMode(value as RunMode);
       else if (field === 'activeInputMode')
         setActiveInputMode(String(value || ''));
-      else setDeviceConnectionId(value as number | undefined);
+      else setDeviceId(value as number | undefined);
       return;
     }
     try {
@@ -1350,8 +1387,8 @@ export function SessionConversationView({
         message.success(intl.formatMessage({ id: 'chat.inputModeUpdated' }));
       } else {
         const next = value as number | undefined;
-        await sessionApi.updateDeviceConnection(activeSessionId, next ?? null);
-        setDeviceConnectionId(next);
+        await sessionApi.updateDevice(activeSessionId, next ?? null);
+        setDeviceId(next);
         message.success(intl.formatMessage({ id: 'chat.deviceUpdated' }));
       }
       void queryClient.invalidateQueries({
@@ -1472,13 +1509,45 @@ export function SessionConversationView({
       value: CHAT_DEVICE_AUTO_VALUE,
       label: intl.formatMessage({ id: 'chat.deviceAuto' }),
     },
-    ...(devicesQuery.data || []).map((device: any) => ({
-      value: device.id,
-      label: `${device.name || `#${device.id}`} · ${intl.formatMessage({
-        id: device.online ? 'chat.deviceOnline' : 'chat.deviceOffline',
-      })}`,
-    })),
+    ...(devicesQuery.data || []).map((device: any) => {
+      const localReady =
+        device.localToolsReady ??
+        (Boolean(device.online) && (device.tools?.length ?? 0) > 0);
+      const statusLabel = !device.online
+        ? intl.formatMessage({ id: 'chat.deviceOffline' })
+        : localReady
+          ? intl.formatMessage({ id: 'chat.deviceLocalReady' })
+          : intl.formatMessage({ id: 'chat.deviceLocalUnavailable' });
+      const prefix =
+        currentDesktopDeviceId != null &&
+        Number(currentDesktopDeviceId) === Number(device.id)
+          ? `${intl.formatMessage({ id: 'chat.deviceCurrent' })} · `
+          : '';
+      return {
+        value: Number(device.id),
+        label: `${prefix}${device.name || `#${device.id}`} · ${statusLabel}`,
+        disabled: !device.online,
+      };
+    }),
   ];
+  const selectedDevice =
+    deviceId == null
+      ? undefined
+      : (devicesQuery.data || []).find(
+          (device: any) => Number(device.id) === Number(deviceId),
+        );
+  const selectedDeviceLocalReady = selectedDevice
+    ? (selectedDevice.localToolsReady ??
+      (Boolean(selectedDevice.online) &&
+        (selectedDevice.tools?.length ?? 0) > 0))
+    : true;
+  const deviceWarning = selectedDevice
+    ? !selectedDevice.online
+      ? intl.formatMessage({ id: 'chat.deviceOfflineHint' })
+      : !selectedDeviceLocalReady
+        ? intl.formatMessage({ id: 'chat.deviceLocalUnavailableHint' })
+        : undefined
+    : undefined;
   const contextPercentValue =
     contextPercent(
       usageForRingQuery.data?.latestPromptTokens,
@@ -1578,10 +1647,11 @@ export function SessionConversationView({
       onActiveInputModeChange={(value) =>
         void updateSessionField('activeInputMode', value)
       }
-      deviceConnectionId={deviceConnectionId}
+      deviceId={deviceId}
       deviceOptions={deviceOptions}
+      deviceWarning={deviceWarning}
       onDeviceConnectionChange={(value) =>
-        void updateSessionField('deviceConnectionId', value)
+        void updateSessionField('deviceId', value)
       }
       readOnly={readOnly}
       sendBlocked={sendBlocked}

@@ -14,6 +14,11 @@ public interface LocalToolCatalogSpi {
     /** Latest enabled tool with this name registered by the owner's devices. */
     LocalToolVO findByOwnerAndName(String username, String toolName, Long preferredConnectionId);
 
+    /** Enabled tool registered on one explicit device. */
+    default LocalToolVO findByDeviceAndName(String username, String toolName, Long deviceId) {
+        return null;
+    }
+
     /** One enabled tool per name across the owner's devices. */
     List<LocalToolVO> listByOwner(String username);
 

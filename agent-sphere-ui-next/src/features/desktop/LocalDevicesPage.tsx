@@ -82,6 +82,17 @@ export function LocalDevicesPage() {
 
   const connections = flattenDeviceConnections(devices);
   const connectionId = resolveBridgeConnectionId(settings);
+  const currentDeviceId = settings?.deviceId;
+  const sortedDevices =
+    currentDeviceId == null
+      ? devices
+      : [...devices].sort((left, right) => {
+          const leftCurrent =
+            Number(left.id) === Number(currentDeviceId) ? 1 : 0;
+          const rightCurrent =
+            Number(right.id) === Number(currentDeviceId) ? 1 : 0;
+          return rightCurrent - leftCurrent;
+        });
 
   const openWorkspace = async () => {
     if (!bridge) {
@@ -260,11 +271,16 @@ export function LocalDevicesPage() {
           </div>
         ) : devices.length ? (
           <div className="local-devices-grid">
-            {devices.map((device) => (
+            {sortedDevices.map((device) => (
               <LocalDeviceCard
                 key={device.id}
                 device={device}
+                isCurrent={
+                  currentDeviceId != null &&
+                  Number(device.id) === Number(currentDeviceId)
+                }
                 onAuthorizationUpdated={refreshSummary}
+                onPolicyUpdated={refreshSummary}
               />
             ))}
           </div>
@@ -283,12 +299,17 @@ export function LocalDevicesPage() {
         error={catalogError}
       />
 
-      <RuntimeConnectionsSection
-        connections={connections}
-        loading={summaryLoading}
-        error={summaryError}
-        onRefresh={refreshDevices}
-      />
+      <details className="local-devices-advanced">
+        <summary>
+          {intl.formatMessage({ id: 'desktop.localDevices.advanced.title' })}
+        </summary>
+        <RuntimeConnectionsSection
+          connections={connections}
+          loading={summaryLoading}
+          error={summaryError}
+          onRefresh={refreshDevices}
+        />
+      </details>
 
       {desktop && bridge ? (
         <>

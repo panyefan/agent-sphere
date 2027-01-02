@@ -89,6 +89,29 @@ export default {
   'desktop.localDevices.devices.loadFailed': 'Failed to load devices',
   'desktop.localDevices.devices.empty': 'No desktop devices detected yet.',
   'desktop.localDevices.device.connections': 'Device connections',
+  'desktop.localDevices.currentDevice': 'Current device',
+  'desktop.localDevices.device.currentTag': 'This device',
+  'desktop.localDevices.device.localTools': 'Local tools',
+  'desktop.localDevices.device.localToolsReady': 'Local tools ready',
+  'desktop.localDevices.device.localToolsUnavailable':
+    'Local tools unavailable',
+  'desktop.localDevices.device.runtimes': 'Runtimes',
+  'desktop.localDevices.device.runtimeHint':
+    'Affects background coding tasks only; local tools remain available.',
+  'desktop.localDevices.device.lastSeen': 'Last heartbeat',
+  'desktop.localDevices.device.appVersion': 'App version',
+  'desktop.localDevices.device.localRuntimeVersion': 'Local runtime',
+  'desktop.localDevices.policy.title': 'Device policy',
+  'desktop.localDevices.policy.description':
+    'Adjust local tool capabilities for this device',
+  'desktop.localDevices.policy.localToolsEnabled': 'Allow local tools',
+  'desktop.localDevices.policy.shellEnabled': 'Shell commands',
+  'desktop.localDevices.policy.computerEnabled': 'Desktop control',
+  'desktop.localDevices.policy.mediaEnabled': 'Video & audio',
+  'desktop.localDevices.policy.save': 'Save policy',
+  'desktop.localDevices.policy.saved': 'Device policy updated',
+  'desktop.localDevices.advanced.title':
+    'Advanced: runtime connections & tokens',
   'desktop.localDevices.catalog.description':
     'Local tools published by the server, including risk level, version, and enabled state.',
   'desktop.localDevices.catalog.loadFailed':

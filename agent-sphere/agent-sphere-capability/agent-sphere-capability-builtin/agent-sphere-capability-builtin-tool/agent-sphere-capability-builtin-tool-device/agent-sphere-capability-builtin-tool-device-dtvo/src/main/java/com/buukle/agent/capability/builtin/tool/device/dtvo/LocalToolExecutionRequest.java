@@ -14,7 +14,9 @@ public class LocalToolExecutionRequest implements Serializable {
     private Long runId;
     private String callId;
     private Long toolId;
-    /** Preferred desktop device; null resolves the owner's device at execution time. */
+    /** Primary target device for local tools; preferred over legacy connectionId. */
+    private Long deviceId;
+    /** Preferred desktop connection transport; null resolves from device. */
     private Long connectionId;
     /** Logical tool key (shell / computer / tts ...). */
     private String toolKey;

@@ -37,6 +37,11 @@ public class DeviceToolCatalogServiceImpl implements LocalToolCatalogSpi {
     }
 
     @Override
+    public LocalToolVO findByDeviceAndName(String username, String toolName, Long deviceId) {
+        return registryService.findByDeviceAndName(username, toolName, deviceId);
+    }
+
+    @Override
     public List<LocalToolVO> listByOwner(String username) {
         return registryService.listByOwner(username);
     }

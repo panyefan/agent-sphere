@@ -3,6 +3,7 @@ import {
   STREAM_EVENT_TYPE,
   TOOL_AUTHORIZATION,
   TOOL_AUTHORIZATION_PAYLOAD_KEY,
+  type DesktopSettings,
   type DriverStatus,
   type RuntimeStatus,
   type TaskChunk,
@@ -52,6 +53,7 @@ export class RuntimeManager {
   private connectionLastSeenAt?: string;
   private lastHeartbeatError?: string;
   private toolAuthorization: ToolAuthorization = TOOL_AUTHORIZATION.PROMPT;
+  private devicePolicyVersion?: number;
 
   constructor(
     private readonly deps: {
@@ -246,6 +248,7 @@ export class RuntimeManager {
   /** Re-publish manifests after the local-tool settings changed. */
   async syncLocalTools(): Promise<void> {
     await this.registerLocalTools();
+    await this.deviceHeartbeat();
   }
 
   /** Push a renamed device to the backend without reconnecting. */
@@ -321,6 +324,11 @@ export class RuntimeManager {
         os: process.platform,
         arch: process.arch,
         name: this.deps.settings.get().deviceName,
+        localToolsReady: this.localTools.manifests().length > 0,
+        localRuntimeVersion: app.getVersion(),
+        ...(this.devicePolicyVersion !== undefined
+          ? { policyVersionApplied: this.devicePolicyVersion }
+          : {}),
       });
       this.lastDeviceHeartbeatAt = Date.now();
       this.deviceLastSeenAt = device.lastSeenAt;
@@ -460,6 +468,10 @@ export class RuntimeManager {
       }
       return;
     }
+    if (event.type === STREAM_EVENT_TYPE.DEVICE_POLICY_CHANGED) {
+      void this.handleDevicePolicyChanged(event);
+      return;
+    }
     if (event.type === 'approval_decided') {
       const payload = event.payload as { approvalId?: unknown } | undefined;
       const approvalId = typeof payload?.approvalId === 'string' ? payload.approvalId : '';
@@ -482,6 +494,35 @@ export class RuntimeManager {
     const taskId = Number(event.taskId);
     if (!Number.isFinite(taskId)) return;
     void this.acceptTask(taskId);
+  }
+
+  private async handleDevicePolicyChanged(event: StreamEvent): Promise<void> {
+    const payload = (event.payload ?? {}) as Record<string, unknown>;
+    const patch: Partial<DesktopSettings['localTools']> = {};
+    if (typeof payload.localToolsEnabled === 'boolean') patch.enabled = payload.localToolsEnabled;
+    if (typeof payload.shellEnabled === 'boolean') patch.shellEnabled = payload.shellEnabled;
+    if (typeof payload.computerEnabled === 'boolean') {
+      patch.computerEnabled = payload.computerEnabled;
+    }
+    if (typeof payload.mediaEnabled === 'boolean') patch.mediaEnabled = payload.mediaEnabled;
+    if (typeof payload.maxConcurrentJobs === 'number') {
+      patch.maxConcurrentJobs = payload.maxConcurrentJobs;
+    }
+    if (typeof payload.policyVersion === 'number') {
+      this.devicePolicyVersion = payload.policyVersion;
+    }
+    if (Object.keys(patch).length > 0) {
+      try {
+        await this.deps.settings.update({
+          localTools: { ...this.deps.settings.get().localTools, ...patch } as DesktopSettings['localTools'],
+        });
+        this.emitRuntime(this.getStatus());
+      } catch (error) {
+        logger.warn(`apply device policy failed: ${String(error)}`);
+      }
+    }
+    await this.registerLocalTools();
+    await this.deviceHeartbeat();
   }
 
   private async handleLocalToolCancel(event: StreamEvent): Promise<void> {

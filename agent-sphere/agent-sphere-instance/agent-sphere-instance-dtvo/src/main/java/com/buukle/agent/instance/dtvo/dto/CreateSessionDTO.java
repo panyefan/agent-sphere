@@ -22,7 +22,11 @@ public class CreateSessionDTO implements Serializable {
     /** Application scene that owns this session; null for ordinary assistant sessions. */
     private Long sceneId;
     private String createdBy;
-    /** Desktop device used for local tools; null means auto-resolve. */
+    /** Primary target device for local tools; null means auto-resolve. */
+    private Long deviceId;
+    /** Optional runtime connection for OPENCODE/CODEX background tasks. */
+    private Long runtimeConnectionId;
+    /** Legacy desktop device connection binding. */
     private Long deviceConnectionId;
     /** Session-scoped metadata (project assistant stores projectId/requesterUserId here). */
     private String contextData;

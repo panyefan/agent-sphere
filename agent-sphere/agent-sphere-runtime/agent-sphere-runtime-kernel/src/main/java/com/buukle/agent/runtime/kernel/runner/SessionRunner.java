@@ -729,6 +729,8 @@ public class SessionRunner {
             ToolCallStatus resultStatus = SuspenseStatusResolver.resolve(matching.name(), artifact)
                     == RunStatus.WAITING
                     ? ToolCallStatus.RUNNING
+                    : isToolFailureArtifact(artifact)
+                    ? ToolCallStatus.FAILED
                     : ToolCallStatus.SUCCEEDED;
             eventPublisher.publishEvent(new RuntimeEventVO(resultStatus,
                     RuntimeEventDataVO.builder()
@@ -837,6 +839,10 @@ public class SessionRunner {
             return new ToolBatchResult(true, false);
         }
         return new ToolBatchResult(false, false);
+    }
+
+    private static boolean isToolFailureArtifact(String artifact) {
+        return artifact != null && artifact.contains("\"retryable\":false");
     }
 
     private static boolean isBackgroundTool(String toolName, List<RuntimeTool> tools) {

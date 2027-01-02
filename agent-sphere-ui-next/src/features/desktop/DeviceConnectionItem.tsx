@@ -45,6 +45,11 @@ export function DeviceConnectionItem({
         <span className="local-devices-connection-meta">
           {kindLabel} · {intl.formatMessage({ id: 'desktop.status.driver' })}:{' '}
           {driverText}
+          {connection.driverState && !connection.driverReady
+            ? ` · ${intl.formatMessage({
+                id: 'desktop.localDevices.device.runtimeHint',
+              })}`
+            : ''}
         </span>
         {connection.driverMessage ? (
           <span className="local-devices-connection-message">

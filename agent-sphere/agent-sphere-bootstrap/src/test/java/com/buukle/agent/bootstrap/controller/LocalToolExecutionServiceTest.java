@@ -208,9 +208,40 @@ class LocalToolExecutionServiceTest {
 
         String result = service().execute(request());
 
-        assertTrue(result.contains("device_connection_offline"));
+        assertTrue(result.contains("device_connection_offline"), result);
         verify(streamService, never()).publish(any(), any());
         verify(backgroundJobSpi, never()).start(any());
+        verify(runService).createPreflightFailure(any(), any(), any(), any(), any(), any(),
+                any(), any(), any());
+    }
+
+    @Test
+    void localToolRunsEvenWhenCodingDriverIsMissing() {
+        LocalToolVO shell = tool();
+        when(catalogSpi.getTool(7L)).thenReturn(shell);
+        AgentDeviceConnection offlineDriver = runtime(LocalDateTime.now());
+        offlineDriver.setDeviceId(9L);
+        offlineDriver.setDriverState("MISSING");
+        offlineDriver.setConnectionKind("OPENCODE");
+        when(runtimeMapper.selectById(82L)).thenReturn(offlineDriver);
+        AgentDeviceToolRun run = new AgentDeviceToolRun();
+        run.setId(43L);
+        when(runService.create(any(), any(), any(), any(), any(), any(), any())).thenReturn(run);
+        when(backgroundJobSpi.start(any())).thenAnswer(inv -> {
+            BackgroundJobStartCommand cmd = inv.getArgument(0);
+            BackgroundJobVO job = new BackgroundJobVO();
+            job.setJobId(cmd.getJobId());
+            return job;
+        });
+        BackgroundJobVO settled = new BackgroundJobVO();
+        settled.setStatus(BackgroundJobStatus.SUCCEEDED.name());
+        settled.setResultJson("{\"status\":\"SUCCEEDED\",\"summary\":\"ok\"}");
+        when(backgroundJobSpi.awaitSyncOutcome(anyString(), anyLong())).thenReturn(terminal(settled));
+
+        String result = service().execute(request());
+
+        assertTrue(result.contains("\"summary\":\"ok\""), result);
+        verify(streamService).publish(any(), any());
     }
 
     private DeviceToolExecutionServiceImpl service() {

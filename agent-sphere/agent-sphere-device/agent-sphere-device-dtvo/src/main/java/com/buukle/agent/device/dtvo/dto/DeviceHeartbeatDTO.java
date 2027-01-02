@@ -20,4 +20,12 @@ public class DeviceHeartbeatDTO implements Serializable {
 
     @Size(max = 128)
     private String name;
+
+    /** AgentSphere Desktop local tool runtime readiness; independent from OPENCODE/CODEX drivers. */
+    private Boolean localToolsReady;
+
+    @Size(max = 64)
+    private String localRuntimeVersion;
+
+    private Long policyVersionApplied;
 }

@@ -280,6 +280,8 @@ export const API_PATHS = {
   DEVICE_TOKEN: (id: number) => withBase(`/devices/${id}/token`),
   DEVICE_TOOL_AUTHORIZATION: (deviceId: number) =>
     withBase(`/devices/${deviceId}/tool-authorization`),
+  DEVICE_POLICY: (deviceId: number) =>
+    withBase(`/devices/${deviceId}/policy`),
   DEVICE_TOOLS_CATALOG: withBase('/device-tools/catalog'),
   DEVICE_TOOL_RUNS: withBase('/device-tool-runs'),
   DEVICE_TOOL_RUN_PAGE: withBase('/device-tool-runs/page'),

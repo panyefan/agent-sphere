@@ -16,6 +16,12 @@ public interface DeviceToolRunService {
 
     void fail(Long runId, String errorCode, String errorMessage);
 
+    /** Persist a preflight failure so failed calls are visible even before dispatch. */
+    AgentDeviceToolRun createPreflightFailure(Long connectionId, Long deviceId, Long toolId,
+                                              Long sessionId, Long runId, String callId,
+                                              String argumentsJson, String errorCode,
+                                              String errorMessage);
+
     AgentDeviceToolRun getByJobId(String jobId);
 
     /** Locate the local run of an agent run + tool call id (used for best-effort remote cancel). */

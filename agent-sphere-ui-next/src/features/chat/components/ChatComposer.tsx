@@ -62,8 +62,9 @@ interface ChatComposerProps {
   activeInputMode: string;
   effectiveActiveInputMode: ActiveInputMode;
   onActiveInputModeChange: (value: string) => void;
-  deviceConnectionId?: number;
+  deviceId?: number;
   deviceOptions: SelectOption[];
+  deviceWarning?: string;
   onDeviceConnectionChange: (value?: number) => void;
   readOnly: boolean;
   sendBlocked: boolean;
@@ -283,7 +284,7 @@ export function ChatComposer(props: ChatComposerProps) {
         className="run-device"
         popupMatchSelectWidth={false}
         disabled={controlsDisabled}
-        value={deviceSelectValue(props.deviceConnectionId)}
+        value={deviceSelectValue(props.deviceId)}
         onChange={(value) =>
           props.onDeviceConnectionChange(parseDeviceSelectValue(value))
         }
@@ -336,7 +337,7 @@ export function ChatComposer(props: ChatComposerProps) {
           size="small"
           style={{ width: '100%' }}
           disabled={controlsDisabled}
-          value={deviceSelectValue(props.deviceConnectionId)}
+          value={deviceSelectValue(props.deviceId)}
           onChange={(value) =>
             props.onDeviceConnectionChange(parseDeviceSelectValue(value))
           }
@@ -357,6 +358,11 @@ export function ChatComposer(props: ChatComposerProps) {
         }
         onClose={() => setPreviewFileKey(undefined)}
       />
+      {props.deviceWarning ? (
+        <div className="composer-device-warning" role="status">
+          {props.deviceWarning}
+        </div>
+      ) : null}
       {props.working ? (
         <div className="composer-working-status" role="status">
           <WorkingIndicator />

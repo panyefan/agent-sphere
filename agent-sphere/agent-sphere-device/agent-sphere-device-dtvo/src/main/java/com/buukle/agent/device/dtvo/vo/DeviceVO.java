@@ -16,10 +16,16 @@ public class DeviceVO implements Serializable {
     private String name;
     private String os;
     private String arch;
+    private String appVersion;
     private String status;
     private boolean online;
+    private Boolean localToolsReady;
+    private String localRuntimeVersion;
+    private LocalDateTime localToolsSyncAt;
     private DeviceToolAuthorization toolAuthorization;
     private LocalDateTime lastSeenAt;
     private LocalDateTime createdAt;
+    private DevicePolicyVO policy;
+    private List<DeviceLocalToolVO> tools = new ArrayList<>();
     private List<DeviceConnectionVO> connections = new ArrayList<>();
 }

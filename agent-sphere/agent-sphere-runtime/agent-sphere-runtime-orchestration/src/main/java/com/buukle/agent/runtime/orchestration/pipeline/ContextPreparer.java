@@ -402,7 +402,9 @@ public class ContextPreparer {
         List<RuntimeTool> result = new ArrayList<>();
         Long deviceConnectionId = validated.getSession() == null
                 ? null : validated.getSession().getDeviceConnectionId();
-        resolveCapabilityTools(capabilities, result, identity, deviceConnectionId);
+        Long deviceId = validated.getSession() == null
+                ? null : validated.getSession().getDeviceId();
+        resolveCapabilityTools(capabilities, result, identity, deviceConnectionId, deviceId);
         addAutoIncludeBuiltinTools(result);
         addProjectAssistantTools(validated, result);
         addDelegateTool(result);
@@ -417,7 +419,8 @@ public class ContextPreparer {
 
     /** Resolves tools bound to the instance capabilities (MCP / CLI / builtin). */
     private void resolveCapabilityTools(List<CapabilityVO> capabilities, List<RuntimeTool> result,
-                                        McpCallerIdentity identity, Long deviceConnectionId) {
+                                        McpCallerIdentity identity, Long deviceConnectionId,
+                                        Long deviceId) {
         for (CapabilityVO cap : capabilities) {
             if (!STATUS_ENABLED.equals(cap.getStatus())) continue;
             try {
@@ -436,7 +439,7 @@ public class ContextPreparer {
                     }
                     case CAPABILITY_TYPE_BUILTIN -> resolveBuiltinTool(cap, result);
                     case CAPABILITY_TYPE_LOCAL_TOOL ->
-                            resolveLocalTool(cap, result, identity.username(), deviceConnectionId);
+                            resolveLocalTool(cap, result, identity.username(), deviceConnectionId, deviceId);
                 }
             } catch (Exception e) {
                 log.warn("Failed to resolve RuntimeTool id={} type={}", cap.getId(), cap.getCapabilityType(), e);
@@ -647,14 +650,14 @@ public class ContextPreparer {
     }
 
     private void resolveLocalTool(CapabilityVO cap, List<RuntimeTool> result, String username,
-                                  Long deviceConnectionId) {
+                                  Long deviceConnectionId, Long deviceId) {
         if (localToolCatalogSpi == null) {
             return;
         }
         String toolName = cap.getCapabilityKey();
         LocalToolVO tool = null;
         if (toolName != null && !toolName.isBlank()) {
-            tool = localToolCatalogSpi.findByOwnerAndName(username, toolName, null);
+            tool = findLocalTool(username, toolName, deviceConnectionId, deviceId);
         } else if (cap.getCapabilityId() != null && cap.getCapabilityId() > 0) {
             // Backward compatibility: old bindings point at a concrete device tool row.
             tool = localToolCatalogSpi.getTool(cap.getCapabilityId());
@@ -670,13 +673,28 @@ public class ContextPreparer {
             // The background shell companion shares the same shell risk/approval model; expose it
             // whenever the synchronous shell capability is bound so long-running commands have a
             // tracked background-job exit without requiring a separate capability row.
-            LocalToolVO backgroundTool = localToolCatalogSpi.findByOwnerAndName(
-                    username, LocalToolConstants.TOOL_SHELL_BACKGROUND, null);
+            LocalToolVO backgroundTool = findLocalTool(
+                    username, LocalToolConstants.TOOL_SHELL_BACKGROUND, deviceConnectionId, deviceId);
             if (backgroundTool != null && backgroundTool.isEnabled()) {
                 addLocalRuntimeTool(result, deviceConnectionId,
                         LocalToolConstants.TOOL_SHELL_BACKGROUND, backgroundTool);
             }
         }
+    }
+
+    private LocalToolVO findLocalTool(String username, String toolName,
+                                      Long deviceConnectionId, Long deviceId) {
+        if (deviceId != null) {
+            LocalToolVO byDevice = localToolCatalogSpi.findByDeviceAndName(username, toolName, deviceId);
+            if (byDevice != null) {
+                return byDevice;
+            }
+        }
+        if (deviceConnectionId != null) {
+            return localToolCatalogSpi.findByOwnerAndName(username, toolName, deviceConnectionId);
+        }
+        // Schema fallback only; execution still requires an explicit session device/connection.
+        return localToolCatalogSpi.findByOwnerAndName(username, toolName, null);
     }
 
     private void addLocalRuntimeTool(List<RuntimeTool> result, Long deviceConnectionId,

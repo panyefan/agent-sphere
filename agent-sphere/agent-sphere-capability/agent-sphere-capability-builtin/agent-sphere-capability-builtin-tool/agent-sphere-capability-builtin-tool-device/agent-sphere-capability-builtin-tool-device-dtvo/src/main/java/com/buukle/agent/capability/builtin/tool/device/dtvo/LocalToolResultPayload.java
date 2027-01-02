@@ -15,4 +15,6 @@ public class LocalToolResultPayload implements Serializable {
     private String error;
     private String errorCode;
     private String jobId;
+    private boolean retryable = true;
+    private String userActionHint;
 }

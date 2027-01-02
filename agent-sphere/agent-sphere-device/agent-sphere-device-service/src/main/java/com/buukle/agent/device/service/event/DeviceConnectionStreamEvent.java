@@ -11,8 +11,9 @@ import java.io.Serializable;
 public class DeviceConnectionStreamEvent implements Serializable {
 
     public static final String TOOL_AUTHORIZATION_CHANGED = "tool_authorization_changed";
+    public static final String DEVICE_POLICY_CHANGED = "device_policy_changed";
 
-    /** task_ready / local_tool_call / local_tool_cancel / tool_authorization_changed. */
+    /** task_ready / local_tool_call / local_tool_cancel / tool_authorization_changed / device_policy_changed. */
     private String type;
     private Long taskId;
     private String status;

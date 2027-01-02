@@ -163,9 +163,11 @@ public class ToolExecutor {
                         taskMcpCredential, callerIdentity(ctx));
             }
             if (CAPABILITY_TYPE_LOCAL_TOOL.equals(type) && localToolCapability != null) {
-                Long preferredDeviceId = ctx == null || ctx.getKernelContext() == null
-                        || ctx.getKernelContext().getSession() == null
-                        ? null : ctx.getKernelContext().getSession().getDeviceConnectionId();
+                com.buukle.agent.instance.dtvo.vo.SessionVO session =
+                        ctx == null || ctx.getKernelContext() == null
+                                ? null : ctx.getKernelContext().getSession();
+                Long preferredConnectionId = session == null ? null : session.getDeviceConnectionId();
+                Long preferredDeviceId = session == null ? null : session.getDeviceId();
                 String toolKey = binding == null ? null
                         : (String) binding.get(LocalToolConstants.BINDING_TOOL_KEY);
                 if (toolKey == null && binding != null) {
@@ -176,7 +178,8 @@ public class ToolExecutor {
                 localCtx.setRunId(runId);
                 localCtx.setCallId(tc.id());
                 localCtx.setToolKey(toolKey);
-                localCtx.setConnectionId(preferredDeviceId);
+                localCtx.setDeviceId(preferredDeviceId);
+                localCtx.setConnectionId(preferredConnectionId);
                 localCtx.setArgumentsJson(args);
                 LocalToolExecuteResult localResult = localToolCapability.executeLocal(localCtx);
                 return localResult == null ? null : localResult.getText();

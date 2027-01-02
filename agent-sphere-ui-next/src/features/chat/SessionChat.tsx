@@ -898,7 +898,7 @@ function ChatWorkspaceContent({
   const preferencesRef = useRef<SessionComposerPreferences>({
     runMode: RUN_MODE.WRITE,
     activeInputMode: '',
-    deviceConnectionId: undefined,
+    deviceId: undefined,
   });
   const lastKnownSessionIdRef = useRef<number | undefined>(undefined);
   const popoutFloatingWindowIdsRef = useRef<Set<string>>(new Set());
@@ -1571,7 +1571,7 @@ function ChatWorkspaceContent({
         const created = await sessionApi.create({
           agentInstanceId: id,
           title: intl.formatMessage({ id: 'chat.newSessionTitle' }),
-          deviceConnectionId: preferences.deviceConnectionId,
+          deviceId: preferences.deviceId,
         });
         if (created?.id) {
           if (!activeSessionIdRef.current) {

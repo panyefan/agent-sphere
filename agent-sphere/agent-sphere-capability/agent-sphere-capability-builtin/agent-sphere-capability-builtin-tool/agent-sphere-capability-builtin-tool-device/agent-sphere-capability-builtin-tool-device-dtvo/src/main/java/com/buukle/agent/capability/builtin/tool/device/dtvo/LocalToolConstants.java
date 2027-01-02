@@ -21,6 +21,10 @@ public final class LocalToolConstants {
     public static final String ERROR_CONNECTION_DISABLED = "device_connection_disabled";
     public static final String ERROR_CONNECTION_OFFLINE = "device_connection_offline";
     public static final String ERROR_DRIVER_UNAVAILABLE = "device_driver_unavailable";
+    public static final String ERROR_DEVICE_NOT_SELECTED = "device_not_selected";
+    public static final String ERROR_DEVICE_OFFLINE = "device_offline";
+    public static final String ERROR_LOCAL_RUNTIME_UNAVAILABLE = "local_runtime_unavailable";
+    public static final String ERROR_LOCAL_TOOL_DISABLED = "local_tool_disabled";
 
     public static final String EVENT_CALL = "local_tool_call";
     public static final String EVENT_CANCEL = "local_tool_cancel";

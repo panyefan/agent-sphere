@@ -4,6 +4,7 @@ import com.buukle.agent.common.constant.ApiPrefix;
 import com.buukle.agent.common.annotation.AuditLog;
 import com.buukle.agent.common.context.WithTenant;
 import com.buukle.agent.common.util.BaseController;
+import com.buukle.agent.device.dtvo.dto.UpdateDevicePolicyDTO;
 import com.buukle.agent.device.dtvo.dto.UpdateDeviceToolAuthorizationDTO;
 import com.buukle.agent.device.service.DeviceService;
 import jakarta.validation.Valid;
@@ -28,6 +29,20 @@ public class DeviceConsoleController extends BaseController {
     @GetMapping("/summary")
     public ResponseEntity<?> summary() {
         return ok(deviceService.list());
+    }
+
+    @GetMapping("/{deviceId}")
+    public ResponseEntity<?> detail(@PathVariable Long deviceId) {
+        return ok(deviceService.get(deviceId));
+    }
+
+    @AuditLog(action = "UPDATE_DEVICE_POLICY", resourceType = "AgentDevice",
+            resourceId = "#deviceId")
+    @PatchMapping("/{deviceId}/policy")
+    public ResponseEntity<?> updatePolicy(
+            @PathVariable Long deviceId,
+            @Valid @RequestBody UpdateDevicePolicyDTO dto) {
+        return ok(deviceService.updatePolicy(deviceId, dto));
     }
 
     @AuditLog(action = "UPDATE_TOOL_AUTHORIZATION", resourceType = "AgentDevice",

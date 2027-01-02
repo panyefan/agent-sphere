@@ -26,6 +26,10 @@ public class AgentDevice {
     private String arch;
     private String status;
     private LocalDateTime lastSeenAt;
+    private String appVersion;
+    private Boolean localToolsReady;
+    private String localRuntimeVersion;
+    private LocalDateTime localToolsSyncAt;
     private String toolAuthorization;
     private String tokenHash;
     private String tokenPrefix;

@@ -28,7 +28,11 @@ public class AgentSession {
     private Long threadId;
     /** Application scene that owns this session; null for ordinary assistant sessions. */
     private Long sceneId;
-    /** Desktop device used for local tools in this session; null falls back to the run creator's device. */
+    /** Primary target device for local tools in this session. */
+    private Long deviceId;
+    /** Optional runtime connection for OPENCODE/CODEX background tasks. */
+    private Long runtimeConnectionId;
+    /** Legacy desktop connection binding; kept for compatibility. */
     private Long deviceConnectionId;
     /** Parent Router session for a soft-forked Router run; null for canonical sessions. */
     private Long parentSessionId;

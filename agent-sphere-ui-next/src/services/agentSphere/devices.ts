@@ -2,6 +2,7 @@ import { API_PATHS } from '@/constants/endpoints';
 import { request, type RequestOptions } from '../http';
 import type {
   DeviceConnection,
+  DevicePolicy,
   DeviceSummary,
   IssuedDeviceConnectionToken,
 } from './deviceConnections';
@@ -100,6 +101,11 @@ export const deviceApi = {
     request<DeviceSummary>(API_PATHS.DEVICE_TOOL_AUTHORIZATION(deviceId), {
       method: 'PATCH',
       data: { toolAuthorization },
+    }),
+  updatePolicy: (deviceId: number, data: Partial<DevicePolicy>) =>
+    request<DeviceSummary>(API_PATHS.DEVICE_POLICY(deviceId), {
+      method: 'PATCH',
+      data,
     }),
   toolRuns: (params: { sessionId?: number; connectionId?: number }) =>
     request<DeviceToolRun[]>(API_PATHS.DEVICE_TOOL_RUNS, { params }),
