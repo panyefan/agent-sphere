@@ -187,7 +187,8 @@ export default {
   'apps.external.openHint': 'This application opens in a new window.',
   'apps.external.loadFailed': 'Failed to load external application',
   'apps.external.loadFailedDesc':
-    'Check the application entry URL or open it in a new window.',
+    'Check the application entry URL, reload the application, or open it in a new window.',
+  'apps.external.reload': 'Reload application',
   'apps.scopePersonalHint':
     'Personal applications always belong to the current user and are visible only to the owner and members.',
   'apps.scopeSharedHint':

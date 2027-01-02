@@ -181,7 +181,9 @@ export default {
   'apps.external.open': '打开应用',
   'apps.external.openHint': '该应用将在新窗口中打开。',
   'apps.external.loadFailed': '外部应用加载失败',
-  'apps.external.loadFailedDesc': '请检查应用入口地址或在新窗口中打开。',
+  'apps.external.loadFailedDesc':
+    '请检查应用入口地址、重新加载应用或在新窗口中打开。',
+  'apps.external.reload': '重新加载应用',
   'apps.scopePersonalHint': '个人应用固定归属当前用户，仅本人及成员可见。',
   'apps.scopeSharedHint': '共享应用由对应层级的管理员维护，按归属范围共享。',
   'apps.scopeImmutableHint': '应用创建后不可修改归属范围。',
